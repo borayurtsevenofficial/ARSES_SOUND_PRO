@@ -10,6 +10,7 @@ import uvicorn
 import webview
 
 from server import app
+from updater import check_and_update
 
 
 def start_server():
@@ -28,6 +29,7 @@ def wait_for_server(url: str, timeout: float = 10.0):
 
 
 if __name__ == "__main__":
+    check_and_update()
     server_thread = threading.Thread(target=start_server, daemon=True)
     server_thread.start()
     wait_for_server("http://127.0.0.1:8000")
