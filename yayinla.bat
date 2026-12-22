@@ -27,7 +27,7 @@ powershell -NoProfile -Command "$obj = @{ version = '%NEW_VER%' }; $obj | Conver
 
 echo [2/4] guncelleme.zip paketleniyor...
 if exist guncelleme.zip del /f /q guncelleme.zip
-powershell -NoProfile -Command "Compress-Archive -Path server.py, desktop_app.py, updater.py, app_icon.ico, version.json, static -DestinationPath guncelleme.zip -Force"
+powershell -NoProfile -Command "Compress-Archive -Path server.py, desktop_app.py, updater.py, app_icon.ico, version.json, ARSES_SOUND_PRO.exe, static -DestinationPath guncelleme.zip -Force"
 if errorlevel 1 (
     echo HATA: guncelleme.zip olusturulamadi!
     pause
@@ -46,7 +46,7 @@ if errorlevel 1 (
     set "GH_CMD=C:\Program Files\GitHub CLI\gh.exe"
 )
 
-"%GH_CMD%" release create "v%NEW_VER%" guncelleme.zip --title "ARSES SOUND PRO v%NEW_VER%" --notes "Otomatik guncelleme paketi v%NEW_VER%"
+"%GH_CMD%" release create "v%NEW_VER%" guncelleme.zip ARSES_SOUND_PRO.exe --title "ARSES SOUND PRO v%NEW_VER%" --generate-notes
 if errorlevel 1 (
     echo HATA: GitHub Release olusturulamadi!
     pause
