@@ -6,10 +6,11 @@
 
 ## ✨ Özellikler
 
-- 🖥️ **Yerel Masaüstü Deneyimi**: Konsol penceresi olmadan doğrudan çalışan `ARSES_SOUND_PRO.exe` başlatıcısı.
-- ⚡ **Hızlı İndirme & Dönüştürme**: `yt-dlp` ve `FFmpeg` tabanlı yüksek kaliteli MP3 / ses işleme motoru.
-- 🔄 **Otomatik Güncelleme (Auto-Updater)**: Açılışta GitHub Releases üzerinden yeni sürümleri otomatik kontrol eder, indirir ve uygular.
-- 🎨 **Modern WebView Arayüzü**: Koyu tema, sade ve kullanıcı dostu kontrol paneli.
+- 🖥️ **Yerel Masaüstü Deneyimi**: Konsol penceresi olmadan açılan koyu temalı arayüz, özel ikon ve hızlı başlatıcı (`ARSES_SOUND_PRO.exe`).
+- 🎵 **Çoklu Format Desteği**: **MP3 (320 kbps)**, **WAV (kayıpsız ses)** ve **MP4 (video)** formatlarında indirme ve dönüştürme.
+- 🌐 **Tüm Platformlar**: YouTube, TikTok, Instagram, SoundCloud, X (Twitter), Facebook ve 1000'den fazla siteden toplu link/playlist desteği.
+- ⚡ **Hızlı İndirme & Dönüştürme**: `yt-dlp` ve `FFmpeg` tabanlı yüksek kaliteli medya işleme motoru.
+- 🔄 **Otomatik Güncelleme (Auto-Updater)**: Açılışta arka planda GitHub Releases üzerinden yeni sürümleri otomatik kontrol eder, indirir ve uygular.
 
 ---
 
