@@ -19,7 +19,7 @@
 2. İndirdiğiniz dosyaları bir klasöre çıkarın.
 3. **`ARSES_SOUND_PRO.exe`** dosyasına çift tıklayarak uygulamayı başlatın.
 
-> **Not:** Uygulama her açılışta yeni bir güncelleme olup olmadığını otomatik olarak kontrol eder.
+> **Not:** Uygulama her açılışta yeni bir güncelleme olup olmadığını otomatik olarak kontrol eder. Releases bölümündeki `guncelleme.zip` dosyasını ayrıca indirmenize gerek yoktur; bu dosya uygulamanın arka planda otomatik güncelleme yapabilmesi için kullanılır.
 
 ---
 
