@@ -1,0 +1,155 @@
+const urlInput = document.getElementById("urlInput");
+const driveSelect = document.getElementById("driveSelect");
+const driveHint = document.getElementById("driveHint");
+const refreshDrivesBtn = document.getElementById("refreshDrivesBtn");
+const convertBtn = document.getElementById("convertBtn");
+const progressSection = document.getElementById("progressSection");
+const statusText = document.getElementById("statusText");
+const progressPercent = document.getElementById("progressPercent");
+const progressFill = document.getElementById("progressFill");
+const queueList = document.getElementById("queueList");
+const updateEngineBtn = document.getElementById("updateEngineBtn");
+
+let pollTimer = null;
+
+async function loadDrives() {
+  try {
+    const res = await fetch("/api/drives");
+    const data = await res.json();
+    driveSelect.innerHTML = "";
+
+    const defOpt = document.createElement("option");
+    defOpt.value = data.default_dir;
+    defOpt.textContent = `İndirilenler (Downloads)`;
+    driveSelect.appendChild(defOpt);
+
+    if (data.usb_drives && data.usb_drives.length > 0) {
+      data.usb_drives.forEach((d) => {
+        const opt = document.createElement("option");
+        opt.value = d.path;
+        opt.textContent = `USB Bellek: ${d.label} (${d.path}) — ${d.free_gb} GB boş`;
+        driveSelect.appendChild(opt);
+      });
+      driveHint.textContent = `${data.usb_drives.length} adet USB flash bellek algılandı.`;
+    } else {
+      driveHint.textContent = "Takılı USB bellek bulunamadı. İndirilenler klasörü kullanılacak.";
+    }
+  } catch (err) {
+    driveHint.textContent = "Sürücüler okunamadı.";
+  }
+}
+
+function setProgress(pct, text) {
+  progressSection.classList.remove("hidden");
+  progressFill.style.width = `${pct}%`;
+  progressPercent.textContent = `${pct}%`;
+  statusText.textContent = text;
+}
+
+function renderQueue(items) {
+  if (!items || !items.length) {
+    queueList.innerHTML = "";
+    return;
+  }
+  const labels = {
+    pending: "Bekliyor",
+    downloading: "İndiriliyor",
+    done: "Tamamlandı",
+    error: "Hatalı",
+  };
+  queueList.innerHTML = "";
+  items.forEach((item) => {
+    const li = document.createElement("li");
+    li.className = "queue-item";
+    li.innerHTML = `
+      <span class="queue-title">${item.title}</span>
+      <span class="badge badge-${item.status}">${labels[item.status] || item.status}</span>
+    `;
+    queueList.appendChild(li);
+  });
+}
+
+async function pollStatus(jobId) {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    try {
+      const res = await fetch(`/api/status/${jobId}`);
+      const data = await res.json();
+      setProgress(data.progress, data.message);
+      renderQueue(data.items);
+
+      if (data.status === "done" || data.status === "error") {
+        clearInterval(pollTimer);
+        convertBtn.disabled = false;
+      }
+    } catch (err) {
+      clearInterval(pollTimer);
+      convertBtn.disabled = false;
+      setProgress(0, `Hata: ${err.message}`);
+    }
+  }, 700);
+}
+
+updateEngineBtn.addEventListener("click", async () => {
+  updateEngineBtn.disabled = true;
+  updateEngineBtn.textContent = "Güncelleniyor...";
+  try {
+    const res = await fetch("/api/update-engine", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Güncelleme başarısız");
+    updateEngineBtn.textContent = data.message || "Güncel!";
+    setTimeout(() => {
+      updateEngineBtn.textContent = "Motoru Güncelle";
+      updateEngineBtn.disabled = false;
+    }, 3000);
+  } catch (err) {
+    updateEngineBtn.textContent = "Güncelleme Hatası";
+    setTimeout(() => {
+      updateEngineBtn.textContent = "Motoru Güncelle";
+      updateEngineBtn.disabled = false;
+    }, 3000);
+  }
+});
+
+convertBtn.addEventListener("click", async () => {
+  const url = urlInput.value.trim();
+  if (!url) {
+    alert("Lütfen bir video veya müzik linki yapıştırın.");
+    return;
+  }
+
+  convertBtn.disabled = true;
+  setProgress(5, "İstek gönderiliyor...");
+
+  try {
+    const res = await fetch("/api/convert", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url,
+        target_dir: driveSelect.value,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Dönüştürme başlatılamadı.");
+    pollStatus(data.job_id);
+  } catch (err) {
+    convertBtn.disabled = false;
+    setProgress(0, `Hata: ${err.message}`);
+  }
+});
+
+async function checkEngineUpdate() {
+  try {
+    const res = await fetch("/api/check-update");
+    const data = await res.json();
+    if (data.update_available) {
+      updateEngineBtn.classList.remove("hidden");
+    }
+  } catch (_) {}
+}
+
+refreshDrivesBtn.addEventListener("click", loadDrives);
+loadDrives();
+checkEngineUpdate();
+setInterval(loadDrives, 6000);

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARSES SOUND MUSİC GENERATOR PRO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <main class="container">
+    <section class="app-card glass">
+      <header class="card-header">
+        <div class="brand-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </div>
+        <div class="header-text">
+          <h1>ARSES SOUND <span>MUSİC GENERATOR PRO</span></h1>
+          <p class="subtitle">Link yapıştır, 320 kbps MP3 olarak doğrudan USB belleğine kaydet.</p>
+        </div>
+        <button id="updateEngineBtn" class="update-btn hidden" type="button" title="yt-dlp motorunu güncelle">
+          Motoru Güncelle
+        </button>
+      </header>
+
+      <div class="field-group">
+        <label class="field-label" for="urlInput">Video / Müzik Linkleri veya Playlist (Alt alta yapıştırabilirsiniz)</label>
+        <textarea id="urlInput" class="text-input textarea-input" rows="4" placeholder="https://www.youtube.com/watch?v=...&#10;https://www.youtube.com/playlist?list=..."></textarea>
+      </div>
+
+      <div class="field-group">
+        <div class="label-row">
+          <label class="field-label" for="driveSelect">Kayıt Hedefi (USB Flash Bellek)</label>
+          <button id="refreshDrivesBtn" class="refresh-btn" type="button">Yenile</button>
+        </div>
+        <select id="driveSelect" class="select-input"></select>
+        <p id="driveHint" class="drive-hint"></p>
+      </div>
+
+      <button id="convertBtn" class="btn-neon" type="button">
+        MP3 İndir
+      </button>
+
+      <div id="progressSection" class="progress-section hidden">
+        <div class="progress-header">
+          <span id="statusText" class="status-text">Hazırlanıyor...</span>
+          <span id="progressPercent" class="progress-percent">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <ul id="queueList" class="queue-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
