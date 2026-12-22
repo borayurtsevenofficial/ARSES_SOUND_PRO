@@ -33,8 +33,8 @@
       </header>
 
       <div class="field-group">
-        <label class="field-label" for="urlInput">Video / Müzik Linkleri veya Playlist (Alt alta yapıştırabilirsiniz)</label>
-        <textarea id="urlInput" class="text-input textarea-input" rows="4" placeholder="https://www.youtube.com/watch?v=...&#10;https://www.youtube.com/playlist?list=..."></textarea>
+        <label class="field-label" for="urlInput">Tüm Video / Müzik Linkleri veya Playlist (Alt alta yapıştırabilirsiniz)</label>
+        <textarea id="urlInput" class="text-input textarea-input" rows="4" placeholder="YouTube, TikTok, Instagram, SoundCloud, X, Facebook...&#10;https://www.youtube.com/watch?v=...&#10;https://www.instagram.com/reel/..."></textarea>
       </div>
 
       <div class="field-group">
@@ -46,8 +46,17 @@
         <p id="driveHint" class="drive-hint"></p>
       </div>
 
+      <div class="field-group">
+        <label class="field-label" for="formatSelect">Format</label>
+        <select id="formatSelect" class="select-input">
+          <option value="mp3" selected>MP3 (320 kbps Ses)</option>
+          <option value="wav">WAV (Kayıpsız Ses)</option>
+          <option value="mp4">MP4 (Video)</option>
+        </select>
+      </div>
+
       <button id="convertBtn" class="btn-neon" type="button">
-        MP3 İndir
+        İndir & Dönüştür
       </button>
 
       <div id="progressSection" class="progress-section hidden">

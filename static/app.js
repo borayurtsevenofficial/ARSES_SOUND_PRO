@@ -128,6 +128,7 @@ convertBtn.addEventListener("click", async () => {
       body: JSON.stringify({
         url,
         target_dir: driveSelect.value,
+        format: document.getElementById("formatSelect").value,
       }),
     });
     const data = await res.json();

@@ -30,6 +30,7 @@ JOBS: Dict[str, Dict[str, Any]] = {}
 class ConvertRequest(BaseModel):
     url: str
     target_dir: str
+    format: str = "mp3"
 
 
 def sanitize_filename(name: str) -> str:
@@ -91,7 +92,7 @@ async def list_drives():
     }
 
 
-def run_usb_conversion(job_id: str, urls_text: str, target_dir: Path):
+def run_usb_conversion(job_id: str, urls_text: str, target_dir: Path, out_format: str = "mp3"):
     job = JOBS[job_id]
     target_dir.mkdir(parents=True, exist_ok=True)
     out_template = str(target_dir / "%(title).100s.%(ext)s")
@@ -152,8 +153,8 @@ def run_usb_conversion(job_id: str, urls_text: str, target_dir: Path):
         job["progress"] = max(5, int(((idx - 1) / total_items) * 100))
         job["message"] = f"İndiriliyor ({idx}/{total_items}): {item['title']}"
 
+        fmt = out_format.lower() if out_format else "mp3"
         ydl_opts = {
-            "format": "bestaudio/best",
             "outtmpl": out_template,
             "ffmpeg_location": FFMPEG_EXE,
             "noplaylist": True,
@@ -161,14 +162,16 @@ def run_usb_conversion(job_id: str, urls_text: str, target_dir: Path):
             "quiet": True,
             "no_warnings": True,
             "progress_hooks": [make_hook(idx, item)],
-            "postprocessors": [
-                {
-                    "key": "FFmpegExtractAudio",
-                    "preferredcodec": "mp3",
-                    "preferredquality": "320",
-                }
-            ],
         }
+        if fmt == "mp4":
+            ydl_opts["format"] = "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best"
+            ydl_opts["merge_output_format"] = "mp4"
+        else:
+            ydl_opts["format"] = "bestaudio/best"
+            pp = {"key": "FFmpegExtractAudio", "preferredcodec": fmt}
+            if fmt == "mp3":
+                pp["preferredquality"] = "320"
+            ydl_opts["postprocessors"] = [pp]
 
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -206,7 +209,7 @@ async def convert_link(req: ConvertRequest):
 
     threading.Thread(
         target=run_usb_conversion,
-        args=(job_id, url, target_path),
+        args=(job_id, url, target_path, req.format),
         daemon=True,
     ).start()
     return {"job_id": job_id}
