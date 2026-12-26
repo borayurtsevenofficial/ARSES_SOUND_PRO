@@ -284,7 +284,7 @@ def app_update():
     from updater import apply_update, restart
 
     try:
-        result = apply_update()
+        result = apply_update(manual=True)
     except Exception as e:
         return {"ok": False, "updated": False, "message": "Güncelleme başarısız", "detail": str(e)}
 

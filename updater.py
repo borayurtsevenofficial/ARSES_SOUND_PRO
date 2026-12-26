@@ -66,7 +66,7 @@ def _release_info() -> tuple:
     return tag, None, None
 
 
-def _needs_update(tag: str, asset_id, local: dict) -> bool:
+def _needs_update(tag: str, asset_id, local: dict, manual: bool = False) -> bool:
     local_ver = str(local.get("version", "0.0.0"))
     if tag and _parse_version(tag) > _parse_version(local_ver):
         return True
@@ -75,9 +75,8 @@ def _needs_update(tag: str, asset_id, local: dict) -> bool:
     if (
         tag
         and _parse_version(tag) == _parse_version(local_ver)
-        and local_asset is not None
         and asset_id is not None
-        and local_asset != asset_id
+        and (local_asset != asset_id if manual else (local_asset is not None and local_asset != asset_id))
     ):
         return True
     return False
@@ -121,12 +120,12 @@ def _run_elevated_updater() -> bool:
         return False
 
 
-def apply_update() -> str:
+def apply_update(manual: bool = False) -> str:
     """Returns 'uptodate', 'updated' or 'elevated'. Raises on real errors."""
     tag, download_url, asset_id = _release_info()
     local = _read_local()
 
-    if not _needs_update(tag, asset_id, local):
+    if not _needs_update(tag, asset_id, local, manual=manual):
         # Fresh install: remember which package we have so re-uploads are detected later
         if (
             local.get("asset_id") is None
