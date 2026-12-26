@@ -12,7 +12,7 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("ARSES SOUND PRO")]
 [assembly: AssemblyProduct("ARSES SOUND PRO")]
 [assembly: AssemblyCompany("BORTECH Yazılım")]
-[assembly: AssemblyVersion("1.2.6.0")]
+[assembly: AssemblyVersion("1.2.7.0")]
 
 namespace ArsesSoundPro
 {
@@ -293,7 +293,7 @@ namespace ArsesSoundPro
                     if (key == null) return;
                     key.SetValue("DisplayName", "ARSES SOUND PRO");
                     key.SetValue("Publisher", "BORTECH Yazılım");
-                    key.SetValue("DisplayVersion", "1.2.6");
+                    key.SetValue("DisplayVersion", "1.2.7");
                     key.SetValue("DisplayIcon", targetExe);
                     key.SetValue("InstallLocation", baseDir);
                     key.SetValue("NoModify", 1, RegistryValueKind.DWord);

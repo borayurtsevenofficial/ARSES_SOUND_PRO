@@ -24,7 +24,7 @@
           </svg>
         </div>
         <div class="header-text">
-          <h1>ARSES SOUND <span>MUSİC GENERATOR PRO</span> <small style="font-size:0.55em;opacity:0.65;">v1.2.6</small></h1>
+          <h1>ARSES SOUND <span>MUSİC GENERATOR PRO</span> <small style="font-size:0.55em;opacity:0.65;">v1.2.7</small></h1>
           <p class="subtitle">Link yapıştır, 320 kbps MP3 olarak doğrudan USB belleğine kaydet.</p>
         </div>
         <button id="appUpdateBtn" class="update-btn" type="button" title="GitHub'dan uygulama güncellemesini kontrol et">
@@ -43,13 +43,15 @@
       <div class="field-group">
         <div class="label-row">
           <label class="field-label" for="driveSelect">Kayıt Klasörü</label>
-          <div style="display:flex;gap:6px;">
+          <div>
             <button id="pickFolderBtn" class="refresh-btn" type="button">Klasör Seç...</button>
-            <button id="openFolderBtn" class="refresh-btn" type="button">Klasörü Aç</button>
-            <button id="refreshDrivesBtn" class="refresh-btn" type="button">Yenile</button>
+            <button id="openFolderBtn" class="refresh-btn" style="margin-left:4px;" type="button">Klasörü Aç</button>
+            <button id="refreshDrivesBtn" class="refresh-btn" style="margin-left:4px;" type="button">Yenile</button>
           </div>
         </div>
-        <select id="driveSelect" class="select-input"></select>
+        <select id="driveSelect" class="select-input">
+          <option value="">Klasörler yükleniyor...</option>
+        </select>
         <p id="driveHint" class="drive-hint"></p>
       </div>
 
@@ -79,6 +81,6 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=1.2.6"></script>
+  <script src="/static/app.js?v=1.2.7"></script>
 </body>
 </html>
