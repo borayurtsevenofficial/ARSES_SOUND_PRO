@@ -133,8 +133,8 @@ namespace ArsesSoundPro
 
                     string script = Path.Combine(baseDir, "desktop_app.py");
                     string pythonDir = Path.Combine(baseDir, ".tools", "python");
-                    string pythonw = Path.Combine(pythonDir, "pythonw.exe");
-                    string python = Path.Combine(pythonDir, "python.exe");
+                    string python = null;
+                    string pythonw = null;
 
                     UpdateStatus("1/4: Uygulama dosyaları indiriliyor...", 15);
                     string tempZip = Path.Combine(Path.GetTempPath(), "arses_pkg.zip");
@@ -156,10 +156,13 @@ namespace ArsesSoundPro
                     }
                     if (File.Exists(tempZip)) File.Delete(tempZip);
 
-                    if (!File.Exists(pythonw))
+                    UpdateStatus("2/4: Python kontrol ediliyor...", 35);
+                    if (!Program.FindPython(baseDir, out python, out pythonw))
                     {
-                        UpdateStatus("2/4: Taşınabilir Python indiriliyor...", 40);
+                        UpdateStatus("2/4: Python bulunamadı, indiriliyor...", 45);
                         Directory.CreateDirectory(pythonDir);
+                        python = Path.Combine(pythonDir, "python.exe");
+                        pythonw = Path.Combine(pythonDir, "pythonw.exe");
                         string pyZip = Path.Combine(Path.GetTempPath(), "py_embed.zip");
                         using (WebClient wc = new WebClient())
                         {
@@ -185,9 +188,29 @@ namespace ArsesSoundPro
                         }
                         RunHidden(python, "\"" + getPip + "\" --no-warn-script-location", pythonDir);
                         if (File.Exists(getPip)) File.Delete(getPip);
+                    }
 
-                        UpdateStatus("4/4: Kütüphaneler yükleniyor (1-2 dk sürebilir)...", 80);
-                        RunHidden(python, "-m pip install --no-warn-script-location fastapi uvicorn pywebview yt-dlp imageio-ffmpeg", pythonDir);
+                    UpdateStatus("3/4: Eksik kütüphaneler kontrol ediliyor...", 70);
+                    string pyWorkDir = Path.GetDirectoryName(python);
+                    string[,] pkgs = new string[,] {
+                        { "fastapi", "fastapi" },
+                        { "uvicorn", "uvicorn" },
+                        { "webview", "pywebview" },
+                        { "yt_dlp", "yt-dlp" },
+                        { "imageio_ffmpeg", "imageio-ffmpeg" }
+                    };
+                    string missing = "";
+                    for (int i = 0; i < pkgs.GetLength(0); i++)
+                    {
+                        if (RunHiddenExitCode(python, "-c \"import " + pkgs[i, 0] + "\"", pyWorkDir) != 0)
+                        {
+                            missing += " " + pkgs[i, 1];
+                        }
+                    }
+                    if (!string.IsNullOrWhiteSpace(missing))
+                    {
+                        UpdateStatus("4/4: Eksik kütüphaneler yükleniyor:" + missing, 82);
+                        RunHidden(python, "-m pip install --no-warn-script-location" + missing, pyWorkDir);
                     }
 
                     UpdateStatus("Kısayollar oluşturuluyor...", 95);
@@ -241,6 +264,11 @@ namespace ArsesSoundPro
 
         private static void RunHidden(string fileName, string arguments, string workingDir)
         {
+            RunHiddenExitCode(fileName, arguments, workingDir);
+        }
+
+        private static int RunHiddenExitCode(string fileName, string arguments, string workingDir)
+        {
             ProcessStartInfo psi = new ProcessStartInfo
             {
                 FileName = fileName,
@@ -252,6 +280,7 @@ namespace ArsesSoundPro
             using (Process p = Process.Start(psi))
             {
                 p.WaitForExit();
+                return p.ExitCode;
             }
         }
 
@@ -300,6 +329,66 @@ namespace ArsesSoundPro
 
     static class Program
     {
+        public static bool FindPython(string baseDir, out string pythonExe, out string pythonwExe)
+        {
+            string localPy = Path.Combine(baseDir, ".tools", "python", "python.exe");
+            string localPyw = Path.Combine(baseDir, ".tools", "python", "pythonw.exe");
+            if (File.Exists(localPy) && File.Exists(localPyw))
+            {
+                pythonExe = localPy;
+                pythonwExe = localPyw;
+                return true;
+            }
+
+            string pathEnv = Environment.GetEnvironmentVariable("PATH") ?? "";
+            foreach (string rawDir in pathEnv.Split(';'))
+            {
+                string dir = rawDir.Trim();
+                if (string.IsNullOrEmpty(dir) || dir.IndexOf("WindowsApps", StringComparison.OrdinalIgnoreCase) >= 0)
+                    continue;
+                try
+                {
+                    string py = Path.Combine(dir, "python.exe");
+                    string pyw = Path.Combine(dir, "pythonw.exe");
+                    if (File.Exists(py) && File.Exists(pyw))
+                    {
+                        pythonExe = py;
+                        pythonwExe = pyw;
+                        return true;
+                    }
+                }
+                catch { }
+            }
+
+            string[] roots = new string[] {
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Python"),
+                @"C:\"
+            };
+            foreach (string root in roots)
+            {
+                if (!Directory.Exists(root)) continue;
+                try
+                {
+                    foreach (string dir in Directory.GetDirectories(root, "Python3*"))
+                    {
+                        string py = Path.Combine(dir, "python.exe");
+                        string pyw = Path.Combine(dir, "pythonw.exe");
+                        if (File.Exists(py) && File.Exists(pyw))
+                        {
+                            pythonExe = py;
+                            pythonwExe = pyw;
+                            return true;
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            pythonExe = null;
+            pythonwExe = null;
+            return false;
+        }
+
         [STAThread]
         static void Main()
         {
@@ -308,11 +397,13 @@ namespace ArsesSoundPro
                 "ARSES SOUND PRO"
             );
             string baseDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
-            string pythonw = Path.Combine(programFilesDir, ".tools", "python", "pythonw.exe");
             string script = Path.Combine(programFilesDir, "desktop_app.py");
+            string python = null;
+            string pythonw = null;
 
+            bool hasPython = FindPython(programFilesDir, out python, out pythonw);
             bool inProgramFiles = baseDir.Equals(programFilesDir, StringComparison.OrdinalIgnoreCase);
-            bool needsSetup = !inProgramFiles || !File.Exists(pythonw) || !File.Exists(script);
+            bool needsSetup = !inProgramFiles || !hasPython || !File.Exists(script);
 
             if (needsSetup)
             {
