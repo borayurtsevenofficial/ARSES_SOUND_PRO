@@ -189,6 +189,12 @@ namespace ArsesSoundPro
                     UpdateStatus("Kısayollar oluşturuluyor...", 95);
                     RunHidden("icacls", "\"" + baseDir + "\" /grant Users:(OI)(CI)F /T /Q", baseDir);
                     CreateShortcut(
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), "ARSES SOUND PRO.lnk"),
+                        targetExe,
+                        baseDir,
+                        Path.Combine(baseDir, "app_icon.ico")
+                    );
+                    CreateShortcut(
                         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "ARSES SOUND PRO.lnk"),
                         targetExe,
                         baseDir,

@@ -90,6 +90,23 @@ async function pollStatus(jobId) {
   }, 700);
 }
 
+document.getElementById("appUpdateBtn")?.addEventListener("click", async () => {
+  const btn = document.getElementById("appUpdateBtn");
+  btn.disabled = true;
+  btn.textContent = "Kontrol ediliyor...";
+  try {
+    const res = await fetch("/api/app-update", { method: "POST" });
+    const data = await res.json();
+    btn.textContent = data.ok ? "Güncel!" : "Hata";
+  } catch {
+    btn.textContent = "Hata";
+  }
+  setTimeout(() => {
+    btn.textContent = "Güncelle";
+    btn.disabled = false;
+  }, 2500);
+});
+
 updateEngineBtn.addEventListener("click", async () => {
   updateEngineBtn.disabled = true;
   updateEngineBtn.textContent = "Güncelleniyor...";

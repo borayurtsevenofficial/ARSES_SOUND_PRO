@@ -237,6 +237,16 @@ async def check_update():
         return {"update_available": False}
 
 
+@app.post("/api/app-update")
+async def app_update():
+    try:
+        from updater import check_and_update
+        check_and_update()
+        return {"ok": True, "message": "Uygulama güncel!"}
+    except Exception as e:
+        return {"ok": False, "message": f"Güncelleme hatası: {e}"}
+
+
 @app.post("/api/update-engine")
 async def update_engine():
     try:
