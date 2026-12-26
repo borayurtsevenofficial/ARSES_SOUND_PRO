@@ -132,6 +132,10 @@ async def open_folder(req: Dict[str, str]):
     return {"ok": False}
 
 
+class DownloadCancelled(Exception):
+    pass
+
+
 def run_usb_conversion(job_id: str, urls_text: str, target_dir: Path, out_format: str = "mp3"):
     job = JOBS[job_id]
     target_dir.mkdir(parents=True, exist_ok=True)
@@ -175,6 +179,8 @@ def run_usb_conversion(job_id: str, urls_text: str, target_dir: Path, out_format
 
     def make_hook(idx: int, item: Dict[str, Any]):
         def progress_hook(d):
+            if job.get("cancelled"):
+                raise DownloadCancelled()
             status = d.get("status")
             if status == "downloading":
                 total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
@@ -189,6 +195,8 @@ def run_usb_conversion(job_id: str, urls_text: str, target_dir: Path, out_format
         return progress_hook
 
     for idx, item in enumerate(queue_items, start=1):
+        if job.get("cancelled"):
+            break
         item["status"] = "downloading"
         job["progress"] = max(5, int(((idx - 1) / total_items) * 100))
         job["message"] = f"İndiriliyor ({idx}/{total_items}): {item['title']}"
@@ -221,9 +229,19 @@ def run_usb_conversion(job_id: str, urls_text: str, target_dir: Path, out_format
                 else:
                     item["title"] = res.get("title") or item["title"]
                     item["status"] = "done"
+        except DownloadCancelled:
+            item["status"] = "error"
+            job["status"] = "cancelled"
+            job["message"] = "İndirme iptal edildi."
+            return
         except Exception as exc:
             item["status"] = "error"
             job["message"] = f"Hata ({item['title']}): {exc}"
+
+    if job.get("cancelled"):
+        job["status"] = "cancelled"
+        job["message"] = "İndirme iptal edildi."
+        return
 
     done_count = sum(1 for i in queue_items if i["status"] == "done")
     err_count = sum(1 for i in queue_items if i["status"] == "error")
@@ -254,6 +272,17 @@ async def convert_link(req: ConvertRequest):
         daemon=True,
     ).start()
     return {"job_id": job_id}
+
+
+@app.post("/api/cancel/{job_id}")
+async def cancel_job(job_id: str):
+    job = JOBS.get(job_id)
+    if not job:
+        return {"ok": False}
+    job["cancelled"] = True
+    job["status"] = "cancelled"
+    job["message"] = "İndirme iptal edildi."
+    return {"ok": True}
 
 
 @app.get("/api/status/{job_id}")

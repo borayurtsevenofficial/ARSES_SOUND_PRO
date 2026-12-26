@@ -3,6 +3,7 @@ var driveSelect = document.getElementById("driveSelect");
 var driveHint = document.getElementById("driveHint");
 var refreshDrivesBtn = document.getElementById("refreshDrivesBtn");
 var convertBtn = document.getElementById("convertBtn");
+var cancelBtn = document.getElementById("cancelBtn");
 var progressSection = document.getElementById("progressSection");
 var statusText = document.getElementById("statusText");
 var progressPercent = document.getElementById("progressPercent");
@@ -11,7 +12,17 @@ var queueList = document.getElementById("queueList");
 var updateEngineBtn = document.getElementById("updateEngineBtn");
 
 var pollTimer = null;
+var currentJobId = null;
 var customFolder = null;
+
+function showCancel(show) {
+  if (!cancelBtn) return;
+  if (show) {
+    cancelBtn.className = cancelBtn.className.replace(/\bhidden\b/g, "");
+  } else if (cancelBtn.className.indexOf("hidden") < 0) {
+    cancelBtn.className += " hidden";
+  }
+}
 
 function apiRequest(method, url, bodyObj, callback) {
   var xhr = new XMLHttpRequest();
@@ -122,23 +133,41 @@ function renderQueue(items) {
 }
 
 function pollStatus(jobId) {
+  currentJobId = jobId;
+  showCancel(true);
   clearInterval(pollTimer);
   pollTimer = setInterval(function () {
     apiRequest("GET", "/api/status/" + jobId, null, function (status, data) {
       if (status < 200 || status >= 300 || !data) {
         clearInterval(pollTimer);
         convertBtn.disabled = false;
+        showCancel(false);
         setProgress(0, "Durum okunamadı.");
         return;
       }
       setProgress(data.progress, data.message);
       renderQueue(data.items);
-      if (data.status === "done" || data.status === "error") {
+      if (data.status === "done" || data.status === "error" || data.status === "cancelled") {
         clearInterval(pollTimer);
+        currentJobId = null;
         convertBtn.disabled = false;
+        showCancel(false);
       }
     });
   }, 700);
+}
+
+if (cancelBtn) {
+  cancelBtn.addEventListener("click", function () {
+    if (!currentJobId) return;
+    var jid = currentJobId;
+    currentJobId = null;
+    clearInterval(pollTimer);
+    showCancel(false);
+    convertBtn.disabled = false;
+    setProgress(0, "İndirme iptal edildi.");
+    apiRequest("POST", "/api/cancel/" + jid, null, function () {});
+  });
 }
 
 var pickFolderBtn = document.getElementById("pickFolderBtn");
