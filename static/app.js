@@ -165,6 +165,7 @@ if (cancelBtn) {
     clearInterval(pollTimer);
     showCancel(false);
     convertBtn.disabled = false;
+    queueList.innerHTML = "";
     setProgress(0, "İndirme iptal edildi.");
     apiRequest("POST", "/api/cancel/" + jid, null, function () {});
   });
@@ -265,7 +266,18 @@ function checkEngineUpdate() {
   });
 }
 
-refreshDrivesBtn.addEventListener("click", loadDrives);
+refreshDrivesBtn.addEventListener("click", function () {
+  loadDrives();
+  if (!currentJobId) {
+    queueList.innerHTML = "";
+    progressFill.style.width = "0%";
+    progressPercent.textContent = "0%";
+    statusText.textContent = "";
+    if (progressSection.className.indexOf("hidden") < 0) {
+      progressSection.className += " hidden";
+    }
+  }
+});
 loadDrives();
 checkEngineUpdate();
 setInterval(loadDrives, 6000);
