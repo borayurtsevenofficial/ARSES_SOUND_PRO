@@ -129,28 +129,25 @@ namespace ArsesSoundPro
                     string pythonw = Path.Combine(pythonDir, "pythonw.exe");
                     string python = Path.Combine(pythonDir, "python.exe");
 
-                    if (!File.Exists(script))
+                    UpdateStatus("1/4: Uygulama dosyaları indiriliyor...", 15);
+                    string tempZip = Path.Combine(Path.GetTempPath(), "arses_pkg.zip");
+                    using (WebClient wc = new WebClient())
                     {
-                        UpdateStatus("1/4: Uygulama dosyaları indiriliyor...", 15);
-                        string tempZip = Path.Combine(Path.GetTempPath(), "arses_pkg.zip");
-                        using (WebClient wc = new WebClient())
-                        {
-                            wc.Headers.Add("User-Agent", "ARSES-SOUND-PRO");
-                            wc.DownloadFile("https://github.com/borayurtsevenofficial/ARSES_SOUND_PRO/releases/latest/download/guncelleme.zip", tempZip);
-                        }
-                        using (ZipArchive archive = ZipFile.OpenRead(tempZip))
-                        {
-                            foreach (ZipArchiveEntry entry in archive.Entries)
-                            {
-                                if (string.IsNullOrEmpty(entry.Name)) continue;
-                                if (entry.Name.Equals("ARSES_SOUND_PRO.exe", StringComparison.OrdinalIgnoreCase)) continue;
-                                string destPath = Path.Combine(baseDir, entry.FullName);
-                                Directory.CreateDirectory(Path.GetDirectoryName(destPath));
-                                entry.ExtractToFile(destPath, true);
-                            }
-                        }
-                        if (File.Exists(tempZip)) File.Delete(tempZip);
+                        wc.Headers.Add("User-Agent", "ARSES-SOUND-PRO");
+                        wc.DownloadFile("https://github.com/borayurtsevenofficial/ARSES_SOUND_PRO/releases/latest/download/guncelleme.zip", tempZip);
                     }
+                    using (ZipArchive archive = ZipFile.OpenRead(tempZip))
+                    {
+                        foreach (ZipArchiveEntry entry in archive.Entries)
+                        {
+                            if (string.IsNullOrEmpty(entry.Name)) continue;
+                            if (entry.Name.Equals("ARSES_SOUND_PRO.exe", StringComparison.OrdinalIgnoreCase)) continue;
+                            string destPath = Path.Combine(baseDir, entry.FullName);
+                            Directory.CreateDirectory(Path.GetDirectoryName(destPath));
+                            entry.ExtractToFile(destPath, true);
+                        }
+                    }
+                    if (File.Exists(tempZip)) File.Delete(tempZip);
 
                     if (!File.Exists(pythonw))
                     {
