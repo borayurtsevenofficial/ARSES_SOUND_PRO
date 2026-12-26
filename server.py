@@ -238,16 +238,22 @@ async def check_update():
 
 
 @app.post("/api/app-update")
-async def app_update():
+def app_update():
+    import os
+    from updater import apply_update, restart
+
     try:
-        from updater import has_update, check_and_update
-        available, tag = has_update()
-        if available:
-            threading.Thread(target=check_and_update, daemon=True).start()
-            return {"ok": True, "updated": True, "message": f"Güncelleniyor ({tag})..."}
-        return {"ok": True, "updated": False, "message": "Güncelsiniz"}
+        result = apply_update()
     except Exception as e:
-        return {"ok": False, "updated": False, "message": f"Kontrol edilemedi: {e}"}
+        return {"ok": False, "updated": False, "message": "Güncelleme başarısız", "detail": str(e)}
+
+    if result == "uptodate":
+        return {"ok": True, "updated": False, "message": "Güncelsiniz"}
+    if result == "elevated":
+        threading.Timer(1.0, lambda: os._exit(0)).start()
+        return {"ok": True, "updated": True, "message": "Güncelleniyor..."}
+    threading.Timer(1.0, restart).start()
+    return {"ok": True, "updated": True, "message": "Güncellendi, yeniden başlatılıyor..."}
 
 
 @app.post("/api/update-engine")

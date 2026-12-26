@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+import ctypes
 import json
 import os
 import subprocess
@@ -10,12 +13,14 @@ GITHUB_OWNER = "borayurtsevenofficial"
 GITHUB_REPO = "ARSES_SOUND_PRO"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/releases/latest"
 ASSET_NAME = "guncelleme.zip"
+USER_AGENT = {"User-Agent": "ARSES-SOUND-PRO-Updater"}
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 VERSION_FILE = os.path.join(BASE_DIR, "version.json")
+LAUNCHER_EXE = os.path.join(BASE_DIR, "ARSES_SOUND_PRO.exe")
 
 
-def _parse_version(ver_str: str) -> tuple[int, ...]:
+def _parse_version(ver_str: str) -> tuple:
     cleaned = ver_str.strip().lstrip("vV")
     parts = []
     for part in cleaned.split("."):
@@ -24,89 +29,142 @@ def _parse_version(ver_str: str) -> tuple[int, ...]:
     return tuple(parts)
 
 
-def get_local_version() -> str:
+def _read_local() -> dict:
     try:
-        with open(VERSION_FILE, "r", encoding="utf-8") as f:
+        with open(VERSION_FILE, "r", encoding="utf-8-sig") as f:
             data = json.load(f)
-            return str(data.get("version", "0.0.0"))
+            return data if isinstance(data, dict) else {}
     except Exception:
-        return "0.0.0"
+        return {}
 
 
-def _save_local_version(version: str) -> None:
+def get_local_version() -> str:
+    return str(_read_local().get("version", "0.0.0"))
+
+
+def _save_local(version: str, asset_id=None) -> None:
+    data = {"version": version.lstrip("vV")}
+    if asset_id is not None:
+        data["asset_id"] = asset_id
     with open(VERSION_FILE, "w", encoding="utf-8") as f:
-        json.dump({"version": version.lstrip("vV")}, f, indent=2)
+        json.dump(data, f, indent=2)
 
 
-def has_update() -> tuple[bool, str]:
-    """Return (True, tag_name) if a newer GitHub release exists, else (False, local_ver)."""
-    req = urllib.request.Request(
-        RELEASES_API_URL,
-        headers={"User-Agent": "ARSES-SOUND-PRO-Updater"},
-    )
-    with urllib.request.urlopen(req, timeout=5) as resp:
-        release_data = json.loads(resp.read().decode("utf-8"))
+def _fetch_release() -> dict:
+    req = urllib.request.Request(RELEASES_API_URL, headers=USER_AGENT)
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        return json.loads(resp.read().decode("utf-8"))
 
-    tag_name = str(release_data.get("tag_name", "")).strip()
-    local_ver = get_local_version()
-    if tag_name and _parse_version(tag_name) > _parse_version(local_ver):
-        return True, tag_name
-    return False, local_ver
+
+def _release_info() -> tuple:
+    """Return (tag, download_url, asset_id) of the latest GitHub release."""
+    release = _fetch_release()
+    tag = str(release.get("tag_name", "")).strip()
+    for asset in release.get("assets", []):
+        if asset.get("name") == ASSET_NAME:
+            return tag, asset.get("browser_download_url"), asset.get("id")
+    return tag, None, None
+
+
+def _needs_update(tag: str, asset_id, local: dict) -> bool:
+    local_ver = str(local.get("version", "0.0.0"))
+    if tag and _parse_version(tag) > _parse_version(local_ver):
+        return True
+    # Same version number but the package on GitHub was re-uploaded
+    local_asset = local.get("asset_id")
+    if (
+        tag
+        and _parse_version(tag) == _parse_version(local_ver)
+        and local_asset is not None
+        and asset_id is not None
+        and local_asset != asset_id
+    ):
+        return True
+    return False
+
+
+def has_update() -> tuple:
+    """Return (True, tag) if GitHub has something newer, else (False, local_version)."""
+    tag, _, asset_id = _release_info()
+    local = _read_local()
+    if _needs_update(tag, asset_id, local):
+        return True, tag
+    return False, str(local.get("version", "0.0.0"))
+
+
+def _apply_zip(download_url: str) -> None:
+    fd, tmp_zip = tempfile.mkstemp(suffix=".zip")
+    os.close(fd)
+    try:
+        req = urllib.request.Request(download_url, headers=USER_AGENT)
+        with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_zip, "wb") as out:
+            out.write(resp.read())
+        with zipfile.ZipFile(tmp_zip, "r") as zf:
+            for member in zf.infolist():
+                name = member.filename.replace("\\", "/").lstrip("/")
+                if not name or name.startswith(".tools/"):
+                    continue
+                zf.extract(member, BASE_DIR)
+    finally:
+        if os.path.exists(tmp_zip):
+            os.remove(tmp_zip)
+
+
+def _run_elevated_updater() -> bool:
+    """Ask Windows for admin rights and let the launcher install the update."""
+    if not os.path.exists(LAUNCHER_EXE):
+        return False
+    try:
+        rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", LAUNCHER_EXE, "--update", BASE_DIR, 1)
+        return rc > 32
+    except Exception:
+        return False
+
+
+def apply_update() -> str:
+    """Returns 'uptodate', 'updated' or 'elevated'. Raises on real errors."""
+    tag, download_url, asset_id = _release_info()
+    local = _read_local()
+
+    if not _needs_update(tag, asset_id, local):
+        # Fresh install: remember which package we have so re-uploads are detected later
+        if (
+            local.get("asset_id") is None
+            and asset_id is not None
+            and tag
+            and _parse_version(tag) == _parse_version(str(local.get("version", "0")))
+        ):
+            try:
+                _save_local(str(local.get("version")), asset_id)
+            except Exception:
+                pass
+        return "uptodate"
+
+    if not download_url:
+        raise RuntimeError(f"{ASSET_NAME} bu sürümde bulunamadı ({tag})")
+
+    try:
+        _apply_zip(download_url)
+        _save_local(tag, asset_id)
+    except PermissionError:
+        if _run_elevated_updater():
+            return "elevated"
+        raise RuntimeError("Klasöre yazma izni yok ve yönetici izni verilmedi.")
+    return "updated"
+
+
+def restart() -> None:
+    subprocess.Popen([sys.executable] + sys.argv, cwd=BASE_DIR)
+    os._exit(0)
 
 
 def check_and_update() -> None:
-    """Check GitHub Releases for a newer version, apply update, and restart."""
+    """Silent check at startup. Never blocks app launch on errors."""
     try:
-        req = urllib.request.Request(
-            RELEASES_API_URL,
-            headers={"User-Agent": "ARSES-SOUND-PRO-Updater"},
-        )
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            release_data = json.loads(resp.read().decode("utf-8"))
-
-        tag_name = str(release_data.get("tag_name", "")).strip()
-        if not tag_name:
-            return
-
-        local_ver = get_local_version()
-        if _parse_version(tag_name) <= _parse_version(local_ver):
-            return
-
-        download_url = None
-        for asset in release_data.get("assets", []):
-            if asset.get("name") == ASSET_NAME:
-                download_url = asset.get("browser_download_url")
-                break
-
-        if not download_url:
-            return
-
-        with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tmp_file:
-            tmp_zip_path = tmp_file.name
-
-        try:
-            dl_req = urllib.request.Request(
-                download_url,
-                headers={"User-Agent": "ARSES-SOUND-PRO-Updater"},
-            )
-            with urllib.request.urlopen(dl_req, timeout=30) as dl_resp:
-                with open(tmp_zip_path, "wb") as out_f:
-                    out_f.write(dl_resp.read())
-
-            with zipfile.ZipFile(tmp_zip_path, "r") as zf:
-                for member in zf.infolist():
-                    norm_name = member.filename.replace("\\", "/").lstrip("/")
-                    if not norm_name or norm_name.startswith(".tools/"):
-                        continue
-                    zf.extract(member, BASE_DIR)
-
-            _save_local_version(tag_name)
-        finally:
-            if os.path.exists(tmp_zip_path):
-                os.remove(tmp_zip_path)
-
-        subprocess.Popen([sys.executable] + sys.argv, cwd=BASE_DIR)
-        os._exit(0)
+        result = apply_update()
+        if result == "updated":
+            restart()
+        elif result == "elevated":
+            os._exit(0)
     except Exception:
-        # Fail silently if offline or GitHub is unreachable so the app still opens.
         pass

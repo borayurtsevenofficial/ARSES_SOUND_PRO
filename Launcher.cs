@@ -214,7 +214,7 @@ namespace ArsesSoundPro
                     }
 
                     UpdateStatus("Kısayollar oluşturuluyor...", 95);
-                    RunHidden("icacls", "\"" + baseDir + "\" /grant Users:(OI)(CI)F /T /Q", baseDir);
+                    RunHidden("icacls", "\"" + baseDir + "\" /grant *S-1-5-32-545:(OI)(CI)M /T /C /Q", baseDir);
                     CreateShortcut(
                         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), "ARSES SOUND PRO.lnk"),
                         targetExe,
@@ -401,9 +401,16 @@ namespace ArsesSoundPro
             string python = null;
             string pythonw = null;
 
+            bool forceUpdate = false;
+            foreach (string a in Environment.GetCommandLineArgs())
+            {
+                if (a.Equals("--update", StringComparison.OrdinalIgnoreCase))
+                    forceUpdate = true;
+            }
+
             bool hasPython = FindPython(programFilesDir, out python, out pythonw);
             bool inProgramFiles = baseDir.Equals(programFilesDir, StringComparison.OrdinalIgnoreCase);
-            bool needsSetup = !inProgramFiles || !hasPython || !File.Exists(script);
+            bool needsSetup = forceUpdate || !inProgramFiles || !hasPython || !File.Exists(script);
 
             if (needsSetup)
             {
@@ -418,6 +425,7 @@ namespace ArsesSoundPro
                         Process.Start(new ProcessStartInfo
                         {
                             FileName = Application.ExecutablePath,
+                            Arguments = forceUpdate ? "--update" : "",
                             Verb = "runas",
                             UseShellExecute = true
                         });

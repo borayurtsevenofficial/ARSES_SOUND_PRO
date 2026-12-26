@@ -99,8 +99,9 @@ document.getElementById("appUpdateBtn")?.addEventListener("click", async () => {
     const data = await res.json();
     btn.textContent = data.message || (data.ok ? "Güncelsiniz" : "Hata");
     if (data.updated) return;
-  } catch {
-    btn.textContent = "Hata";
+    if (!data.ok && data.detail) alert("Güncelleme başarısız:\n" + data.detail);
+  } catch (err) {
+    btn.textContent = "Bağlantı hatası";
   }
   setTimeout(() => {
     btn.textContent = "Güncelle";
