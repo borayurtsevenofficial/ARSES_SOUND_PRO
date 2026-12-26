@@ -111,7 +111,19 @@ namespace ArsesSoundPro
                 try
                 {
                     ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-                    string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                    string baseDir = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                        "ARSES SOUND PRO"
+                    );
+                    Directory.CreateDirectory(baseDir);
+
+                    string selfExe = Application.ExecutablePath;
+                    string targetExe = Path.Combine(baseDir, "ARSES_SOUND_PRO.exe");
+                    if (!selfExe.Equals(targetExe, StringComparison.OrdinalIgnoreCase))
+                    {
+                        File.Copy(selfExe, targetExe, true);
+                    }
+
                     string script = Path.Combine(baseDir, "desktop_app.py");
                     string pythonDir = Path.Combine(baseDir, ".tools", "python");
                     string pythonw = Path.Combine(pythonDir, "pythonw.exe");
@@ -174,6 +186,21 @@ namespace ArsesSoundPro
                         RunHidden(python, "-m pip install --no-warn-script-location fastapi uvicorn pywebview yt-dlp imageio-ffmpeg", pythonDir);
                     }
 
+                    UpdateStatus("Kısayollar oluşturuluyor...", 95);
+                    RunHidden("icacls", "\"" + baseDir + "\" /grant Users:(OI)(CI)F /T /Q", baseDir);
+                    CreateShortcut(
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "ARSES SOUND PRO.lnk"),
+                        targetExe,
+                        baseDir,
+                        Path.Combine(baseDir, "app_icon.ico")
+                    );
+                    CreateShortcut(
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Programs", "ARSES SOUND PRO.lnk"),
+                        targetExe,
+                        baseDir,
+                        Path.Combine(baseDir, "app_icon.ico")
+                    );
+
                     UpdateStatus("Hazır! Uygulama başlatılıyor...", 100);
                     Thread.Sleep(400);
 
@@ -216,6 +243,20 @@ namespace ArsesSoundPro
                 p.WaitForExit();
             }
         }
+
+        private static void CreateShortcut(string shortcutPath, string targetPath, string workingDir, string iconPath)
+        {
+            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+            dynamic shell = Activator.CreateInstance(shellType);
+            dynamic shortcut = shell.CreateShortcut(shortcutPath);
+            shortcut.TargetPath = targetPath;
+            shortcut.WorkingDirectory = workingDir;
+            if (File.Exists(iconPath))
+                shortcut.IconLocation = iconPath;
+            shortcut.Save();
+            System.Runtime.InteropServices.Marshal.ReleaseComObject(shortcut);
+            System.Runtime.InteropServices.Marshal.ReleaseComObject(shell);
+        }
     }
 
     static class Program
@@ -223,19 +264,45 @@ namespace ArsesSoundPro
         [STAThread]
         static void Main()
         {
-            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            string pythonw = Path.Combine(baseDir, ".tools", "python", "pythonw.exe");
-            string script = Path.Combine(baseDir, "desktop_app.py");
+            string programFilesDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                "ARSES SOUND PRO"
+            );
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+            string pythonw = Path.Combine(programFilesDir, ".tools", "python", "pythonw.exe");
+            string script = Path.Combine(programFilesDir, "desktop_app.py");
 
-            bool needsSetup = !File.Exists(pythonw) || !File.Exists(script);
+            bool inProgramFiles = baseDir.Equals(programFilesDir, StringComparison.OrdinalIgnoreCase);
+            bool needsSetup = !inProgramFiles || !File.Exists(pythonw) || !File.Exists(script);
 
-            if (!needsSetup)
+            if (needsSetup)
+            {
+                bool isAdmin = new System.Security.Principal.WindowsPrincipal(
+                    System.Security.Principal.WindowsIdentity.GetCurrent()
+                ).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+
+                if (!isAdmin)
+                {
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo
+                        {
+                            FileName = Application.ExecutablePath,
+                            Verb = "runas",
+                            UseShellExecute = true
+                        });
+                    }
+                    catch { }
+                    return;
+                }
+            }
+            else
             {
                 Process.Start(new ProcessStartInfo
                 {
                     FileName = pythonw,
                     Arguments = "\"" + script + "\"",
-                    WorkingDirectory = baseDir,
+                    WorkingDirectory = programFilesDir,
                     UseShellExecute = false,
                     CreateNoWindow = true
                 });

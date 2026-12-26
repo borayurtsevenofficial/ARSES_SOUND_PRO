@@ -51,6 +51,8 @@ def apply_window_style():
             return
         dark_mode = ctypes.c_int(1)
         dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark_mode), ctypes.sizeof(dark_mode))
+        dwmapi.DwmSetWindowAttribute(hwnd, 19, ctypes.byref(dark_mode), ctypes.sizeof(dark_mode))
+        user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0027)
         icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app_icon.ico")
         if os.path.exists(icon_path):
             hicon = user32.LoadImageW(None, icon_path, 1, 0, 0, 0x00000010 | 0x00000040)
