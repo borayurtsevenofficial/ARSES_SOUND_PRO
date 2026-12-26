@@ -101,7 +101,7 @@ def _apply_zip(download_url: str) -> None:
         with zipfile.ZipFile(tmp_zip, "r") as zf:
             for member in zf.infolist():
                 name = member.filename.replace("\\", "/").lstrip("/")
-                if not name or name.startswith(".tools/"):
+                if not name or name.startswith(".tools/") or name.lower() == "arses_sound_pro.exe":
                     continue
                 zf.extract(member, BASE_DIR)
     finally:
