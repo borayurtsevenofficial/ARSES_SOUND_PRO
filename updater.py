@@ -38,6 +38,22 @@ def _save_local_version(version: str) -> None:
         json.dump({"version": version.lstrip("vV")}, f, indent=2)
 
 
+def has_update() -> tuple[bool, str]:
+    """Return (True, tag_name) if a newer GitHub release exists, else (False, local_ver)."""
+    req = urllib.request.Request(
+        RELEASES_API_URL,
+        headers={"User-Agent": "ARSES-SOUND-PRO-Updater"},
+    )
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        release_data = json.loads(resp.read().decode("utf-8"))
+
+    tag_name = str(release_data.get("tag_name", "")).strip()
+    local_ver = get_local_version()
+    if tag_name and _parse_version(tag_name) > _parse_version(local_ver):
+        return True, tag_name
+    return False, local_ver
+
+
 def check_and_update() -> None:
     """Check GitHub Releases for a newer version, apply update, and restart."""
     try:

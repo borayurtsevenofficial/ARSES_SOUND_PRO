@@ -97,7 +97,8 @@ document.getElementById("appUpdateBtn")?.addEventListener("click", async () => {
   try {
     const res = await fetch("/api/app-update", { method: "POST" });
     const data = await res.json();
-    btn.textContent = data.ok ? "Güncel!" : "Hata";
+    btn.textContent = data.message || (data.ok ? "Güncelsiniz" : "Hata");
+    if (data.updated) return;
   } catch {
     btn.textContent = "Hata";
   }
