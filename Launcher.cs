@@ -246,16 +246,23 @@ namespace ArsesSoundPro
 
         private static void CreateShortcut(string shortcutPath, string targetPath, string workingDir, string iconPath)
         {
-            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
-            dynamic shell = Activator.CreateInstance(shellType);
-            dynamic shortcut = shell.CreateShortcut(shortcutPath);
-            shortcut.TargetPath = targetPath;
-            shortcut.WorkingDirectory = workingDir;
-            if (File.Exists(iconPath))
-                shortcut.IconLocation = iconPath;
-            shortcut.Save();
-            System.Runtime.InteropServices.Marshal.ReleaseComObject(shortcut);
-            System.Runtime.InteropServices.Marshal.ReleaseComObject(shell);
+            try
+            {
+                string dir = Path.GetDirectoryName(shortcutPath);
+                if (!string.IsNullOrEmpty(dir))
+                    Directory.CreateDirectory(dir);
+                Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+                dynamic shell = Activator.CreateInstance(shellType);
+                dynamic shortcut = shell.CreateShortcut(shortcutPath);
+                shortcut.TargetPath = targetPath;
+                shortcut.WorkingDirectory = workingDir;
+                if (File.Exists(iconPath))
+                    shortcut.IconLocation = iconPath;
+                shortcut.Save();
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(shortcut);
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(shell);
+            }
+            catch { }
         }
     }
 
