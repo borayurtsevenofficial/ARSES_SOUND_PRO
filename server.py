@@ -85,11 +85,51 @@ async def serve_index():
 @app.get("/api/drives")
 async def list_drives():
     usb_drives = get_removable_drives()
-    downloads_dir = str(Path.home() / "Downloads")
+    home = Path.home()
+    folders = [
+        {"label": "İndirilenler (Downloads)", "path": str(home / "Downloads")},
+        {"label": "Masaüstü (Desktop)", "path": str(home / "Desktop")},
+        {"label": "Müzikler (Music)", "path": str(home / "Music")},
+        {"label": "Videolar (Videos)", "path": str(home / "Videos")},
+    ]
     return {
+        "folders": folders,
         "usb_drives": usb_drives,
-        "default_dir": downloads_dir,
+        "default_dir": str(home / "Downloads"),
     }
+
+
+@app.post("/api/pick-folder")
+def pick_folder():
+    ps_script = (
+        "Add-Type -AssemblyName System.Windows.Forms; "
+        "$f = New-Object System.Windows.Forms.FolderBrowserDialog; "
+        "$f.Description = 'Kayıt klasörünü seçin'; "
+        "if ($f.ShowDialog() -eq 'OK') { Write-Output $f.SelectedPath }"
+    )
+    try:
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-STA", "-Command", ps_script],
+            capture_output=True,
+            text=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            timeout=120,
+        )
+        chosen = res.stdout.strip()
+        if chosen:
+            return {"ok": True, "path": chosen}
+        return {"ok": False, "path": ""}
+    except Exception as e:
+        return {"ok": False, "path": "", "error": str(e)}
+
+
+@app.post("/api/open-folder")
+async def open_folder(req: Dict[str, str]):
+    folder = req.get("path", "").strip()
+    if folder and Path(folder).exists():
+        subprocess.Popen(["explorer", folder])
+        return {"ok": True}
+    return {"ok": False}
 
 
 def run_usb_conversion(job_id: str, urls_text: str, target_dir: Path, out_format: str = "mp3"):
@@ -145,7 +185,7 @@ def run_usb_conversion(job_id: str, urls_text: str, target_dir: Path, out_format
                 job["progress"] = min(base + int((pct / 100) * span), 98)
                 job["message"] = f"İndiriliyor ({idx}/{total_items}): {item['title']}"
             elif status == "finished":
-                job["message"] = f"MP3'e dönüştürülüyor ({idx}/{total_items}): {item['title']}"
+                job["message"] = f"{out_format.upper()}'e dönüştürülüyor ({idx}/{total_items}): {item['title']}"
         return progress_hook
 
     for idx, item in enumerate(queue_items, start=1):
@@ -181,8 +221,9 @@ def run_usb_conversion(job_id: str, urls_text: str, target_dir: Path, out_format
                 else:
                     item["title"] = res.get("title") or item["title"]
                     item["status"] = "done"
-        except Exception:
+        except Exception as exc:
             item["status"] = "error"
+            job["message"] = f"Hata ({item['title']}): {exc}"
 
     done_count = sum(1 for i in queue_items if i["status"] == "done")
     err_count = sum(1 for i in queue_items if i["status"] == "error")

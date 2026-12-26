@@ -42,8 +42,12 @@
 
       <div class="field-group">
         <div class="label-row">
-          <label class="field-label" for="driveSelect">Kayıt Hedefi (USB Flash Bellek)</label>
-          <button id="refreshDrivesBtn" class="refresh-btn" type="button">Yenile</button>
+          <label class="field-label" for="driveSelect">Kayıt Klasörü</label>
+          <div style="display:flex;gap:6px;">
+            <button id="pickFolderBtn" class="refresh-btn" type="button">Klasör Seç...</button>
+            <button id="openFolderBtn" class="refresh-btn" type="button">Klasörü Aç</button>
+            <button id="refreshDrivesBtn" class="refresh-btn" type="button">Yenile</button>
+          </div>
         </div>
         <select id="driveSelect" class="select-input"></select>
         <p id="driveHint" class="drive-hint"></p>
