@@ -57,28 +57,34 @@ async function loadDrives() {
   }
 }
 
-document.getElementById("pickFolderBtn")?.addEventListener("click", async () => {
-  try {
-    const res = await fetch("/api/pick-folder", { method: "POST" });
-    const data = await res.json();
-    if (data.ok && data.path) {
-      customFolder = data.path;
-      await loadDrives();
-      driveSelect.value = customFolder;
-    }
-  } catch (_) {}
-});
+var pickFolderBtn = document.getElementById("pickFolderBtn");
+if (pickFolderBtn) {
+  pickFolderBtn.addEventListener("click", async function () {
+    try {
+      const res = await fetch("/api/pick-folder", { method: "POST" });
+      const data = await res.json();
+      if (data.ok && data.path) {
+        customFolder = data.path;
+        await loadDrives();
+        driveSelect.value = customFolder;
+      }
+    } catch (e) {}
+  });
+}
 
-document.getElementById("openFolderBtn")?.addEventListener("click", async () => {
-  if (!driveSelect.value) return;
-  try {
-    await fetch("/api/open-folder", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: driveSelect.value }),
-    });
-  } catch (_) {}
-});
+var openFolderBtn = document.getElementById("openFolderBtn");
+if (openFolderBtn) {
+  openFolderBtn.addEventListener("click", async function () {
+    if (!driveSelect.value) return;
+    try {
+      await fetch("/api/open-folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: driveSelect.value }),
+      });
+    } catch (e) {}
+  });
+}
 
 function setProgress(pct, text) {
   progressSection.classList.remove("hidden");
@@ -131,24 +137,26 @@ async function pollStatus(jobId) {
   }, 700);
 }
 
-document.getElementById("appUpdateBtn")?.addEventListener("click", async () => {
-  const btn = document.getElementById("appUpdateBtn");
-  btn.disabled = true;
-  btn.textContent = "Kontrol ediliyor...";
-  try {
-    const res = await fetch("/api/app-update", { method: "POST" });
-    const data = await res.json();
-    btn.textContent = data.message || (data.ok ? "Güncelsiniz" : "Hata");
-    if (data.updated) return;
-    if (!data.ok && data.detail) alert("Güncelleme başarısız:\n" + data.detail);
-  } catch (err) {
-    btn.textContent = "Bağlantı hatası";
-  }
-  setTimeout(() => {
-    btn.textContent = "Güncelle";
-    btn.disabled = false;
-  }, 2500);
-});
+var appUpdateBtn = document.getElementById("appUpdateBtn");
+if (appUpdateBtn) {
+  appUpdateBtn.addEventListener("click", async function () {
+    appUpdateBtn.disabled = true;
+    appUpdateBtn.textContent = "Kontrol ediliyor...";
+    try {
+      const res = await fetch("/api/app-update", { method: "POST" });
+      const data = await res.json();
+      appUpdateBtn.textContent = data.message || (data.ok ? "Güncelsiniz" : "Hata");
+      if (data.updated) return;
+      if (!data.ok && data.detail) alert("Güncelleme başarısız:\n" + data.detail);
+    } catch (err) {
+      appUpdateBtn.textContent = "Bağlantı hatası";
+    }
+    setTimeout(function () {
+      appUpdateBtn.textContent = "Güncelle";
+      appUpdateBtn.disabled = false;
+    }, 2500);
+  });
+}
 
 updateEngineBtn.addEventListener("click", async () => {
   updateEngineBtn.disabled = true;
