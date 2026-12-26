@@ -4,8 +4,15 @@ using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
+using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
+using Microsoft.Win32;
+
+[assembly: AssemblyTitle("ARSES SOUND PRO")]
+[assembly: AssemblyProduct("ARSES SOUND PRO")]
+[assembly: AssemblyCompany("BORTECH Yazılım")]
+[assembly: AssemblyVersion("1.0.3.0")]
 
 namespace ArsesSoundPro
 {
@@ -197,6 +204,7 @@ namespace ArsesSoundPro
                         baseDir,
                         Path.Combine(baseDir, "app_icon.ico")
                     );
+                    RegisterControlPanel(baseDir, targetExe);
                     CreateShortcut(
                         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Programs", "ARSES SOUND PRO.lnk"),
                         targetExe,
@@ -245,6 +253,27 @@ namespace ArsesSoundPro
             {
                 p.WaitForExit();
             }
+        }
+
+        private static void RegisterControlPanel(string baseDir, string targetExe)
+        {
+            try
+            {
+                using (RegistryKey key = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ARSES_SOUND_PRO"))
+                {
+                    if (key == null) return;
+                    key.SetValue("DisplayName", "ARSES SOUND PRO");
+                    key.SetValue("Publisher", "BORTECH Yazılım");
+                    key.SetValue("DisplayVersion", "1.0.3");
+                    key.SetValue("DisplayIcon", targetExe);
+                    key.SetValue("InstallLocation", baseDir);
+                    key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                    key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+                    string uninst = "cmd.exe /c taskkill /f /im pythonw.exe 2>nul & rmdir /s /q \"" + baseDir + "\" & del /f /q \"%PUBLIC%\\Desktop\\ARSES SOUND PRO.lnk\" 2>nul & reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ARSES_SOUND_PRO\" /f";
+                    key.SetValue("UninstallString", uninst);
+                }
+            }
+            catch { }
         }
 
         private static void CreateShortcut(string shortcutPath, string targetPath, string workingDir, string iconPath)
